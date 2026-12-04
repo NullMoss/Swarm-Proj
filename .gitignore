@@ -1,0 +1,8 @@
+.env
+*.key
+gemini_key*.txt
+__pycache__/
+*.pyc
+results/mock/
+results/cache_mock.sqlite
+.venv/
