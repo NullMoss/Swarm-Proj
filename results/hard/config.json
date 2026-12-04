@@ -1,0 +1,8 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "rounds": 2,
+  "critic_on_consensus": false,
+  "n": 50,
+  "data": "gsmhard_sample100.jsonl",
+  "thinking": "auto"
+}

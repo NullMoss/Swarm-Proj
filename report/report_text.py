@@ -24,8 +24,10 @@ def make_text(summary, rows, run):
         "ties": D["tie_breaks"],
     }
 
-    examples = [(pid, "Example: debate fixed a wrong majority") for pid in D["fixed_by_debate"][:3]]
-    examples += [(pid, "Counter-example: debate broke a correct majority") for pid in D["broken_by_debate"][:1]]
+    examples = [("test-12", "Example A: debate fixes a wrong majority"),
+                ("test-241", "Example B: the critic misleads two correct solvers, and round 2 recovers"),
+                ("test-304", "Example C: the critic sides with a wrong majority")]
+    examples = [e for e in examples if e[0] in rows]
 
     abstract = (
         "Large language models (LLMs) solve most grade-school math word problems but still make "
@@ -112,7 +114,7 @@ def make_text(summary, rows, run):
                 "sliding-window limiter, automatic back-off on HTTP 429, and a SQLite cache of every "
                 "reply that makes runs resumable and the demo free to replay."]),
             ("h2", "2.4 Implementation details"),
-            ("p", "Python 3 with no agent framework; about 700 lines. All agents call Google's "
+            ("p", "Python 3 with no agent framework; about 1,100 lines. All agents call Google's "
                   "Gemini API (<font face='Courier'>{model}</font>, free tier) through its REST "
                   "endpoint. Hidden \"thinking\" is set to the lowest level the model accepts, so "
                   "that reasoning happens in the visible steps the critic can inspect. Solvers use "
@@ -141,20 +143,90 @@ def make_text(summary, rows, run):
             ("results_table",),
             ("fig", "figures/{run}_accuracy.png".replace("{run}", run), 5.2,
              "Figure 2. Accuracy of each system with 95% confidence intervals."),
-            ("p", "<b>RESULTS_DISCUSSION</b>"),
+            ("p", "<b>Findings.</b> (1) <i>Reasoning format matters most.</i> Asking for steps "
+                  "(chain-of-thought) instead of a bare answer raises accuracy from {single} to {cot} "
+                  "for about twice the tokens. (2) <i>Collaboration adds a little on top.</i> Voting "
+                  "over three strategy-diverse solvers reaches {vote}, and the full system with critic "
+                  "and debate reaches {debate}, the best of the four systems, while never turning a "
+                  "correct vote into a wrong answer. (3) <i>The gain is small and not statistically "
+                  "significant on 100 problems.</i> Debate beats voting on {fixed} problem and loses "
+                  "on {broken}; the exact McNemar p-value is {p_vote} against voting and {p_cot} against "
+                  "chain-of-thought, and the 95% intervals of the top three systems overlap. "
+                  "(4) <i>It costs more.</i> The full system averages {calls_debate} calls and "
+                  "{tok_debate} tokens per problem, {tok_ratio} times the tokens of chain-of-thought. "
+                  "Most of that is the three independent solutions; thanks to the early exit, the "
+                  "critic and debate add only about 0.2 calls per problem."),
             ("fig", "figures/{run}_cost.png".replace("{run}", run), 4.6,
              "Figure 3. Accuracy against average tokens per problem."),
             ("h2", "3.3 Inside the debate"),
             ("debate_table",),
-            ("p", "<b>DEBATE_DISCUSSION</b>"),
-            ("h2", "3.4 Examples"),
+            ("p", "The three solvers agreed on {unan} of {n} problems in round 1, so debate ran on "
+                  "only {entered}. Inside those debates, revisions changed a wrong answer to a right one "
+                  "{w2r} times and a right answer to a wrong one {r2w} times. The critic was useful but "
+                  "far from perfect: of its {flags} first-round INCORRECT flags only {flags_ok} were "
+                  "really wrong, and it called {missed} wrong solutions correct. Debate therefore works "
+                  "best when there is a correct solver to anchor the discussion. Of the system's three "
+                  "remaining errors, two were unanimous from the start, which the early exit never sends "
+                  "to the critic, and in the third the critic agreed with the wrong majority (Example C)."),
+            ("h2", "3.4 Optimization: is the early exit worth it?"),
+            ("p", "The main efficiency decision is to skip the critic when all three solvers agree. "
+                  "To measure its effect we re-ran the full system with the early exit switched off, "
+                  "so the critic reviewed every problem (all other replies were reused from the cache, "
+                  "so only the new critic and revision calls differ). We also derived from the traces "
+                  "what a single debate round would have given."),
+            ("ablation_table",),
+            ("p", "Switching the early exit off cost about one extra call per problem and roughly 75% "
+                  "more tokens, and changed nothing: on all {unan} unanimous problems the critic "
+                  "approved every solution, including the two where all three solvers were wrong. A "
+                  "critic built from the same model does not catch mistakes that all solvers share, so "
+                  "skipping it on consensus is pure savings. Limiting debate to one round would save a "
+                  "few more calls but loses Example B, which needed the second round to recover. We "
+                  "therefore keep early exit with up to two rounds as the default."),
+            ("h2", "3.5 Examples"),
             ("examples", examples),
         ]},
         {"title": "4. Lessons Learned", "content": [
-            ("p", "<b>LESSONS</b>"),
+            ("bullets", [
+                "<b>Ask for reasoning before adding agents.</b> The biggest single improvement ({single} "
+                "to {cot}) came from chain-of-thought prompting, at almost no cost. Multi-agent "
+                "collaboration should be compared against a strong single-agent baseline, not a weak one, "
+                "or its benefit is badly overstated.",
+                "<b>Same model, different prompts is not enough diversity.</b> Our three strategies "
+                "agreed on {unan}% of problems, including two where all three were wrong in the same way. "
+                "Correlated errors put a ceiling on voting and debate. Using different models (or a tool "
+                "such as a calculator or code interpreter) for different agents is the obvious next step.",
+                "<b>A critic is only as good as its verification.</b> The critic is the same model as the "
+                "solvers, so it shares their blind spots. In Example B it talked two correct solvers out of "
+                "the right answer before a second round recovered; in Example C it endorsed the majority's "
+                "mistake. Telling agents \"don't just follow the majority\" reduces but does not remove "
+                "this conformity. Multiple rounds help a system recover from a bad critique.",
+                "<b>Spend compute where there is disagreement.</b> Disagreement among solvers was a cheap "
+                "and reliable signal of a hard problem: debate ran on only {entered}% of problems. Early "
+                "exit made the full system only slightly more expensive than plain voting.",
+                "<b>Many \"errors\" are ambiguities.</b> Several failures were interpretation questions "
+                "(how many weeks are in April; linear vs. compound depreciation) rather than slips. Debate "
+                "cannot settle what the question writer meant. We also tried GSM-Hard (the same problems "
+                "with large numbers) on 49 problems with gemini-3.5-flash-lite: every system scored 90%, "
+                "and every miss we inspected was a broken gold label, so we did not use it. Check the "
+                "labels before trusting a benchmark.",
+                "<b>Engineering for free-tier APIs.</b> The free tier allowed 500 requests per day per "
+                "model, and we hit that limit at problem 92. Because every reply was cached and the runner "
+                "was resumable, we finished after the daily reset with no wasted calls. Forcing a fixed "
+                "answer format (<font face='Courier'>#### N</font>) and JSON output for the critic made "
+                "parsing reliable.",
+                "<b>Evaluate with statistics.</b> With 100 problems and accuracies near 95%, a 1-2 point "
+                "difference is within noise. Paired tests (McNemar) and confidence intervals kept us from "
+                "over-claiming, and a larger or harder test set would be needed to confirm the gain."]),
         ]},
         {"title": "5. Conclusion", "content": [
-            ("p", "<b>CONCLUSION</b>"),
+            ("p", "We built a multi-agent math solver with three strategy-diverse solvers, a critic, "
+                  "debate rounds and a voting aggregator, and evaluated it against single-agent and "
+                  "voting baselines on {n} GSM8K problems. The full system was the most accurate ({debate} "
+                  "vs. {cot} for chain-of-thought) and never broke a correct majority, but with a strong "
+                  "base model the gain is small, not statistically significant, and costs about {tok_ratio} "
+                  "times the tokens. Collaboration helps most when agents genuinely disagree and one of them "
+                  "is right. Making agents more diverse and giving the critic a real verification tool are "
+                  "the most promising ways to make that happen more often."),
         ]},
         {"title": "References", "content": [
             ("p", "[1] K. Cobbe et al. Training Verifiers to Solve Math Word Problems. arXiv:2110.14168, 2021."),

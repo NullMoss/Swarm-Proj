@@ -6,6 +6,18 @@ revise their work for up to two rounds, and an aggregator takes a majority vote
 (the critic breaks ties). We compare this against three baselines on 100 GSM8K
 test problems using Google Gemini (free tier).
 
+## Results (100 GSM8K test problems, gemini-3.1-flash-lite, free tier)
+
+| System | Accuracy | API calls / problem | Tokens / problem |
+|---|---|---|---|
+| Single agent, direct answer | 74% | 1.00 | 104 |
+| Single agent, chain-of-thought | 95% | 1.00 | 244 |
+| 3 solvers, majority vote | 96% | 3.00 | 1,150 |
+| **Full system (critic + debate)** | **97%** | 3.20 | 1,431 |
+
+Full write-up: [`report/report.pdf`](report/report.pdf). Demo instructions: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+How the code works: [`docs/CODE_EXPLAINED.md`](docs/CODE_EXPLAINED.md).
+
 ## Setup (about 2 minutes)
 
 ```bash

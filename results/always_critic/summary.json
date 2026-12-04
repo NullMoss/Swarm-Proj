@@ -1,0 +1,98 @@
+{
+  "run": "always_critic",
+  "n": 100,
+  "config": {
+    "model": "gemini-3.1-flash-lite",
+    "rounds": 2,
+    "critic_on_consensus": true,
+    "n": 100,
+    "data": "gsm8k_test_sample100.jsonl",
+    "thinking": "auto"
+  },
+  "systems": {
+    "single": {
+      "correct": 74,
+      "accuracy": 0.74,
+      "ci95": [
+        0.6462882736813838,
+        0.8159542187301354
+      ],
+      "api_calls": 1.0,
+      "total_tokens": 104.27,
+      "prompt_tokens": 99.83,
+      "output_tokens": 4.44
+    },
+    "cot": {
+      "correct": 95,
+      "accuracy": 0.95,
+      "ci95": [
+        0.8882480347279118,
+        0.9784566385436864
+      ],
+      "api_calls": 1.0,
+      "total_tokens": 244.29,
+      "prompt_tokens": 124.83,
+      "output_tokens": 119.46
+    },
+    "vote": {
+      "correct": 96,
+      "accuracy": 0.96,
+      "ci95": [
+        0.9016278276739262,
+        0.984336949448152
+      ],
+      "api_calls": 3.0,
+      "total_tokens": 1149.5,
+      "prompt_tokens": 440.49,
+      "output_tokens": 709.01
+    },
+    "debate": {
+      "correct": 97,
+      "accuracy": 0.97,
+      "ci95": [
+        0.915479219195973,
+        0.9897456617765851
+      ],
+      "api_calls": 4.21,
+      "total_tokens": 2522.95,
+      "prompt_tokens": 1631.06,
+      "output_tokens": 891.89
+    }
+  },
+  "debate": {
+    "unanimous_first_round": 95,
+    "unanimous_but_wrong": 2,
+    "problems_with_critic": 100,
+    "tie_breaks": 0,
+    "avg_rounds_when_debating": 1.05,
+    "revisions_wrong_to_right": 8,
+    "revisions_right_to_wrong": 4,
+    "critic_flags": 7,
+    "critic_flags_that_were_really_wrong": 4,
+    "critic_missed_wrong_solutions": 9,
+    "fixed_by_debate": [
+      "test-12"
+    ],
+    "broken_by_debate": [],
+    "mcnemar_debate_vs_vote_p": 1.0,
+    "mcnemar_debate_vs_cot_p": 0.5
+  },
+  "ablation": {
+    "early_exit_2_rounds": {
+      "accuracy": 0.97,
+      "api_calls": 4.21,
+      "total_tokens": 2522.95
+    },
+    "early_exit_1_round": {
+      "accuracy": 0.96,
+      "api_calls": 4.09,
+      "total_tokens": null
+    },
+    "always_critic_2_rounds": {
+      "accuracy": 0.97,
+      "api_calls": 4.21,
+      "total_tokens": 2522.95
+    },
+    "always_critic_changed": []
+  }
+}

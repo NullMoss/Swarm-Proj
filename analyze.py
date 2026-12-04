@@ -121,6 +121,7 @@ def main():
         "mcnemar_debate_vs_vote_p": mcnemar_p(b, c),
         "mcnemar_debate_vs_cot_p": mcnemar_p(b2, c2),
     }
+    summary["ablation"] = ablation(rows, n, summary)
     (d / "summary.json").write_text(json.dumps(summary, indent=2))
 
     # Markdown table
@@ -137,6 +138,65 @@ def main():
     print("\n".join(lines))
 
     make_charts(summary, args.run)
+
+
+def _ok(x, g):
+    return x is not None and abs(x - g) <= 1e-4 * max(1, abs(g))
+
+
+def ablation(rows, n, summary):
+    """Optimization study.
+    - one_round: the full system stopped after debate round 1 (derived from the traces;
+      a remaining tie goes to the first solver, as in the vote baseline).
+    - always_critic: a separate run where the critic also reviews unanimous answers
+      (results/always_critic), i.e. the early exit switched off.
+    """
+    order = ["algebra", "backward", "estimate"]
+    titles = {"Algebraist": "algebra", "Backward Planner": "backward", "Estimator-Checker": "estimate"}
+    k1 = calls1 = tok_dummy = 0
+    for r in rows:
+        tr = r["debate_trace"]
+        ans = [e["answer"] for e in tr if e["type"] == "solve"]
+        calls = 3
+        if any(e["type"] == "critic" and e["round"] == 1 for e in tr):
+            calls += 1
+        for e in tr:
+            if e["type"] == "revise" and e["round"] == 1:
+                ans[order.index(titles[e["agent"]])] = e["after"]
+                calls += 1
+        groups = []
+        for a in ans:
+            if a is None:
+                continue
+            for g in groups:
+                if _ok(a, g[0]):
+                    g.append(a); break
+            else:
+                groups.append([a])
+        groups.sort(key=len, reverse=True)
+        final = ans[0] if (not groups or (len(groups) > 1 and len(groups[0]) == len(groups[1]))) else groups[0][0]
+        k1 += _ok(final, r["gold"])
+        calls1 += calls
+    out = {
+        "early_exit_2_rounds": {"accuracy": summary["systems"]["debate"]["accuracy"],
+                                "api_calls": summary["systems"]["debate"]["api_calls"],
+                                "total_tokens": summary["systems"]["debate"]["total_tokens"]},
+        "early_exit_1_round": {"accuracy": k1 / n, "api_calls": calls1 / n, "total_tokens": None},
+    }
+    ac = ROOT / "results" / "always_critic" / "results.jsonl"
+    if ac.exists():
+        arows = {json.loads(l)["id"]: json.loads(l) for l in open(ac) if l.strip()}
+        common = [r for r in rows if r["id"] in arows]
+        if len(common) == n:
+            a = [arows[r["id"]]["systems"]["debate"] for r in common]
+            out["always_critic_2_rounds"] = {
+                "accuracy": sum(x["correct"] for x in a) / n,
+                "api_calls": sum(x["api_calls"] for x in a) / n,
+                "total_tokens": sum(x["total_tokens"] for x in a) / n}
+            out["always_critic_changed"] = [r["id"] for r in common
+                                            if arows[r["id"]]["systems"]["debate"]["correct"]
+                                            != r["systems"]["debate"]["correct"]]
+    return out
 
 
 def make_charts(summary, run):
@@ -158,7 +218,8 @@ def make_charts(summary, run):
     for bar, a in zip(bars, accs):
         ax.text(bar.get_x() + bar.get_width() / 2, 2, f"{a:.0f}%", ha="center",
                 color="white", fontsize=11, fontweight="bold")
-    ax.set_ylabel("Accuracy on 100 GSM8K test problems (%)")
+    ds = "GSM-Hard" if "hard" in summary["config"].get("data", "") else "GSM8K"
+    ax.set_ylabel(f"Accuracy on {summary['n']} {ds} problems (%)")
     ax.set_ylim(0, 105)
     ax.spines[["top", "right"]].set_visible(False)
     ax.set_title("Accuracy (error bars: 95% Wilson interval)", fontsize=11)
@@ -167,11 +228,14 @@ def make_charts(summary, run):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 4))
+    offs = {"single": (8, -4), "cot": (0, -16), "vote": (0, -16), "debate": (-8, 8)}
     for s, col in zip(SYSTEMS, colors):
         ax.scatter(S[s]["total_tokens"], S[s]["accuracy"] * 100, s=120, color=col, zorder=3)
-        ax.annotate(SHORT[s], (S[s]["total_tokens"], S[s]["accuracy"] * 100),
-                    textcoords="offset points", xytext=(8, -4), fontsize=8)
+        ax.annotate(SHORT[s], (S[s]["total_tokens"], S[s]["accuracy"] * 100), ha={"single": "left", "cot": "center", "vote": "center", "debate": "right"}[s],
+                    textcoords="offset points", xytext=offs[s], fontsize=8)
     ax.set_xscale("log")
+    xs = [S[s]["total_tokens"] for s in SYSTEMS]
+    ax.set_xlim(min(xs) / 1.6, max(xs) * 1.6)
     ax.set_xlabel("Average tokens per problem (log scale)")
     ax.set_ylabel("Accuracy (%)")
     ax.grid(alpha=0.3)

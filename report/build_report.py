@@ -36,7 +36,7 @@ H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", font
 TITLE = ParagraphStyle("title", parent=ss["Title"], fontName="Helvetica-Bold", fontSize=19,
                        leading=23, spaceAfter=6)
 SUB = ParagraphStyle("sub", parent=BODY, alignment=TA_CENTER, fontSize=11, leading=15)
-MONO = ParagraphStyle("mono", parent=ss["Code"], fontName="Courier", fontSize=7.4, leading=9,
+MONO = ParagraphStyle("mono", parent=BODY, fontName="Courier", fontSize=7.6, leading=9.5,
                       backColor=colors.HexColor("#F5F7FA"), borderPadding=4, spaceAfter=8)
 
 P = lambda t, s=BODY: Paragraph(t, s)
@@ -65,6 +65,12 @@ def table(data, widths, header=True, font=9):
 def cell(t, size=8.5):
     return Paragraph(t, ParagraphStyle("c", parent=BODY, fontName="Helvetica", fontSize=size,
                                        leading=size + 2, spaceAfter=0))
+
+
+def hcell(t):
+    return Paragraph(f"<b>{t}</b>", ParagraphStyle("hc", parent=BODY, fontName="Helvetica-Bold",
+                                                   fontSize=8.5, leading=10, textColor=colors.white,
+                                                   spaceAfter=0))
 
 
 def img(path, width):
@@ -102,7 +108,7 @@ def example_block(r, title):
         elif t == "tiebreak":
             lines.append(f"<b>Critic tie-break</b> picks {fmt(e['chosen'])}: {escape(str(e['reason'])[:200])}")
         elif t == "final":
-            lines.append(f"<b>Aggregator</b>: final answers {[fmt(a) for a in e['final_answers']]} "
+            lines.append(f"<b>Aggregator</b>: final answers {', '.join(fmt(a) for a in e['final_answers'])} "
                          f"&rarr; <b>{fmt(e['answer'])}</b>.")
     out += bullets(lines, SMALL)
     return KeepTogether(out)
@@ -157,13 +163,13 @@ def build(run, author, out_path, text):
                 names = {"single": "Single agent, direct answer", "cot": "Single agent, chain-of-thought",
                          "vote": "3 solvers + majority vote (no debate)",
                          "debate": "<b>Full system: critic + debate</b>"}
-                data = [["System", "Accuracy", "95% CI", "API calls / problem", "Tokens / problem"]]
+                data = [[hcell(h) for h in ["System", "Accuracy", "95% CI", "API calls per problem", "Tokens per problem"]]]
                 for s in ["single", "cot", "vote", "debate"]:
                     x = S[s]
                     data.append([cell(names[s], 9), f"{x['accuracy']*100:.0f}% ({x['correct']}/{n})",
                                  f"{x['ci95'][0]*100:.0f}-{x['ci95'][1]*100:.0f}%",
                                  f"{x['api_calls']:.2f}", f"{x['total_tokens']:,.0f}"])
-                story.append(table(data, [2.6 * inch, 1.1 * inch, 0.9 * inch, 1.15 * inch, 1.1 * inch]))
+                story.append(table(data, [2.5 * inch, 1.1 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch]))
                 story.append(P(f"Table 2. Main results on {n} GSM8K test problems ({escape(model)}). "
                                "Tokens include prompt, output and any hidden thinking tokens.", CAP))
             elif kind == "debate_table":
@@ -187,6 +193,20 @@ def build(run, author, out_path, text):
                 data.insert(0, ["Statistic", "Value"])
                 story.append(table(data, [5.0 * inch, 1.4 * inch]))
                 story.append(P("Table 3. What happened inside the debate.", CAP))
+            elif kind == "ablation_table":
+                A = summary["ablation"]
+                names = [("early_exit_2_rounds", "<b>Default</b>: early exit on consensus, up to 2 debate rounds"),
+                         ("early_exit_1_round", "Early exit, at most 1 debate round (derived from traces)"),
+                         ("always_critic_2_rounds", "No early exit: critic reviews every problem, up to 2 rounds")]
+                data = [[hcell(h) for h in ["Variant", "Accuracy", "API calls per problem", "Tokens per problem"]]]
+                for k, label in names:
+                    if k in A:
+                        x = A[k]
+                        data.append([cell(label, 9), f"{x['accuracy']*100:.0f}%", f"{x['api_calls']:.2f}",
+                                     "n/a" if x["total_tokens"] is None else f"{x['total_tokens']:,.0f}"])
+                story.append(table(data, [3.8 * inch, 0.8 * inch, 1.05 * inch, 1.05 * inch]))
+                story.append(P("Table 4. Optimization ablation: what the consensus early exit and the round "
+                               "limit buy, on the same 100 problems.", CAP))
             elif kind == "examples":
                 ids = item[1]
                 for i, (pid, title) in enumerate(ids):
@@ -196,11 +216,17 @@ def build(run, author, out_path, text):
             elif kind == "prompts":
                 story.append(P("Solver system prompts:", H2))
                 for k, (title, role) in STRATEGIES.items():
-                    story.append(Preformatted(f"[{title}] {role}", MONO, maxLineLength=120))
-                story.append(Preformatted(f"Solver user prompt: Problem: <question>\n{FORMAT_RULE}",
-                                          MONO, maxLineLength=120))
+                    story.append(P(escape(f"[{title}] {role}"), MONO))
+                story.append(P(escape(f"Solver user prompt: Problem: <question> {FORMAT_RULE}"), MONO))
                 story.append(P("Critic system prompt:", H2))
-                story.append(Preformatted(Critic.ROLE, MONO, maxLineLength=120))
+                story.append(P(escape(Critic.ROLE), MONO))
+                story.append(P("Critic user prompt (abridged):", H2))
+                story.append(P(escape("Problem: <question> ### Solution A (answer N) <text> ... For each "
+                                      "solution, decide whether its reasoning and final answer are correct. "
+                                      "If a solution is wrong, quote or describe the FIRST wrong step and "
+                                      "explain what it should be. Reply with JSON only: {\"verdicts\": "
+                                      "[{\"solution\": \"A\", \"verdict\": \"CORRECT\" or \"INCORRECT\", "
+                                      "\"first_error\": ...}]}"), MONO))
             elif kind == "pagebreak":
                 story.append(PageBreak())
 

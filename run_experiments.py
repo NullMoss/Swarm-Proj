@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = "gemini-flash-lite-latest"
 
 
-def load_problems(n):
-    rows = [json.loads(l) for l in open(ROOT / "data" / "gsm8k_test_sample100.jsonl")]
+def load_problems(n, data="gsm8k_test_sample100.jsonl"):
+    rows = [json.loads(l) for l in open(ROOT / "data" / data)]
     return rows[:n]
 
 
@@ -58,6 +58,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--n", type=int, default=100)
+    ap.add_argument("--data", default="gsm8k_test_sample100.jsonl",
+                    help="problem file in data/ (e.g. gsmhard_sample100.jsonl)")
     ap.add_argument("--rpm", type=float, default=8, help="max requests per minute (free tier is low)")
     ap.add_argument("--workers", type=int, default=2, help="problems solved in parallel")
     ap.add_argument("--rounds", type=int, default=2, help="max debate rounds")
@@ -76,7 +78,7 @@ def main():
             print(m)
         return
 
-    problems = load_problems(args.n)
+    problems = load_problems(args.n, args.data)
     llm = make_llm(args, problems)
     mas = MultiAgentSolver(llm, max_rounds=args.rounds, critic_on_consensus=args.critic_on_consensus)
     run_name = args.run_name or ("mock" if args.mock else "main")
@@ -89,7 +91,7 @@ def main():
     todo = [p for p in problems if p["id"] not in done]
     (out_dir / "config.json").write_text(json.dumps(
         {"model": "mock" if args.mock else args.model, "rounds": args.rounds,
-         "critic_on_consensus": args.critic_on_consensus, "n": args.n,
+         "critic_on_consensus": args.critic_on_consensus, "n": len(problems), "data": args.data,
          "thinking": args.thinking}, indent=2))
     print(f"{len(done)} problems already done, {len(todo)} to go -> {out_path}")
 
