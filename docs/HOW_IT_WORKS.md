@@ -1,4 +1,4 @@
-# How the code works (for answering TA questions)
+# How it works
 
 ## The one-sentence version
 Three LLM "solver" agents solve the same math word problem in three different ways, a
@@ -43,7 +43,7 @@ in what information they are shown.
     it raises `DailyQuotaExceeded` and the run stops cleanly.
   * `Cache`: SQLite table keyed by a SHA-256 hash of (model, settings, system prompt,
     prompt, temperature, agent tag). Every reply is stored, so a rerun never pays twice
-    and the demo can replay the experiment instantly.
+    and `solve.py` can replay the experiment instantly.
   * Token counts come from Gemini's `usageMetadata` (prompt, output, "thinking" tokens).
   * Thinking: newer Gemini models "think" before answering. We turn thinking down to
     the minimum the model accepts, which keeps costs low and leaves room for the agents'
@@ -59,7 +59,7 @@ in what information they are shown.
   (how often the critic was right, how many revisions went wrong->right vs right->wrong),
   and the charts.
 
-## Likely TA questions
+## Design FAQ
 * **Are the agents different models?** No, one model with different roles. Diversity
   comes from the strategy prompts and from what each agent sees.
 * **How do agents communicate?** Through text messages the orchestrator passes along:

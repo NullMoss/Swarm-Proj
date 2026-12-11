@@ -83,7 +83,7 @@ class RateLimiter:
 
 class Cache:
     """SQLite cache keyed by a hash of (model, settings, prompts, agent tag).
-    Makes runs resumable and lets the demo replay results without API calls."""
+    Makes runs resumable and lets solve.py replay results without API calls."""
 
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)

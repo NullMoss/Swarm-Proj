@@ -20,7 +20,7 @@ from .llm import LLM, LLMResponse
 
 @dataclass
 class Call:
-    """One model call, recorded for the cost accounting and the demo trace."""
+    """One model call, recorded for the cost accounting and the solve.py trace."""
     agent: str
     stage: str
     text: str

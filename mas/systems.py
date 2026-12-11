@@ -25,7 +25,7 @@ class SystemResult:
     system: str
     answer: float | None
     calls: list[Call] = field(default_factory=list)
-    trace: list[dict] = field(default_factory=list)   # human-readable events for the demo
+    trace: list[dict] = field(default_factory=list)   # human-readable events for solve.py
 
     def cost(self):
         return {

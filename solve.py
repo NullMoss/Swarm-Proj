@@ -1,11 +1,11 @@
-"""Live demo: watch the agents solve one problem.
+"""Watch the agents solve one problem, step by step.
 
-  python demo.py                      # problem test-? from the sample (default: a good debate example)
-  python demo.py --id test-1060       # a specific problem from the 100-problem sample
-  python demo.py --question "Tom has 3 apples and buys 4 more. How many apples does he have?"
-  python demo.py --mock               # no API key needed (fake model, for checking the code runs)
+  python solve.py                      # default: a problem where debate fixed a wrong majority
+  python solve.py --id test-1060       # a specific problem from the 100-problem sample
+  python solve.py --question "Tom has 3 apples and buys 4 more. How many apples does he have?"
+  python solve.py --mock               # no API key needed (fake model, for checking the code runs)
 
-Replies cached during the experiment are reused, so demoing a problem from the
+Replies cached during the experiment are reused, so replaying a problem from the
 sample costs no API calls. Add --fresh to force new API calls.
 """
 from __future__ import annotations

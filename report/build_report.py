@@ -1,6 +1,6 @@
 """Build the PDF report from the experiment results.
 
-  python report/build_report.py --run main --author "Your Name"
+  python report/build_report.py --run main [--author "Name"]
 """
 from __future__ import annotations
 
@@ -123,8 +123,8 @@ def build(run, author, out_path, text):
     story = []
     story += [Spacer(1, 0.3 * inch),
               P("Swarm: Solving Math Word Problems with a Team of Debating LLM Agents", TITLE),
-              P(f"{escape(author)} (individual project; team leader and sole member)", SUB),
-              P("CMPSC 448 Final Project &middot; December 4, 2026", SUB),
+              *([P(escape(author), SUB)] if author else []),
+              P("December 2026", SUB),
               P(f"Code: github.com/NullMoss/swarm-proj", SUB),
               Spacer(1, 0.15 * inch)]
     story.append(P("<b>Abstract.</b> " + text["abstract"].format(**text["vars"])))
@@ -235,12 +235,12 @@ def build(run, author, out_path, text):
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#7B8794"))
         canvas.drawRightString(letter[0] - 0.8 * inch, 0.5 * inch, f"{doc.page}")
-        canvas.drawString(0.8 * inch, 0.5 * inch, "CMPSC 448 Final Project: Swarm")
+        canvas.drawString(0.8 * inch, 0.5 * inch, "Swarm: Multi-Agent Math Solver")
         canvas.restoreState()
 
     doc = SimpleDocTemplate(str(out_path), pagesize=letter, leftMargin=0.85 * inch,
                             rightMargin=0.85 * inch, topMargin=0.75 * inch, bottomMargin=0.8 * inch,
-                            title="Swarm: Multi-Agent Math Solver", author=author)
+                            title="Swarm: Multi-Agent Math Solver", author=author or "")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print("wrote", out_path)
 
@@ -248,7 +248,7 @@ def build(run, author, out_path, text):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="main")
-    ap.add_argument("--author", default="Author Name")
+    ap.add_argument("--author", default="", help="optional byline")
     ap.add_argument("--out", default=str(ROOT / "report" / "report.pdf"))
     args = ap.parse_args()
     from report_text import make_text  # noqa: E402
