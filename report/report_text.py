@@ -112,7 +112,7 @@ def make_text(summary, rows, run):
                 "round-1 solutions, so their comparison isolates the effect of critique and debate.",
                 "<b>Rate limiting, retries and caching</b> so the experiment fits the free tier: a "
                 "sliding-window limiter, automatic back-off on HTTP 429, and a SQLite cache of every "
-                "reply that makes runs resumable and the demo free to replay."]),
+                "reply that makes runs resumable and past problems free to replay."]),
             ("h2", "2.4 Implementation details"),
             ("p", "Python 3 with no agent framework; about 1,100 lines. All agents call Google's "
                   "Gemini API (<font face='Courier'>{model}</font>, free tier) through its REST "
@@ -124,7 +124,7 @@ def make_text(summary, rows, run):
                   "<font face='Courier'>agents.py</font> (prompts and parsing), "
                   "<font face='Courier'>systems.py</font> (the four systems), "
                   "<font face='Courier'>run_experiments.py</font>, <font face='Courier'>analyze.py</font> "
-                  "and <font face='Courier'>demo.py</font>."),
+                  "and <font face='Courier'>solve.py</font>."),
         ]},
         {"title": "3. Evaluation", "content": [
             ("h2", "3.1 Setup"),
